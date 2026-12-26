@@ -96,6 +96,14 @@ pointing the PipeWire default sink at `easyeffects_sink`:
 Prerequisite: `brew install --cask blackhole-2ch`, then reboot or
 `sudo killall coreaudiod` so the device appears.
 
+Easiest: double-click **EasyEffects.app** — built by `./make-app.sh` into
+`dist/` (and shipped at the DMG root). It runs the same chain as
+`eq-system.sh` below but opens the EasyEffects window; quitting the
+window stops the chain and restores your previous default output.
+Log: `~/Library/Logs/EasyEffectsMac/launcher.log`.
+
+From a terminal instead:
+
 ```
 ./eq-system.sh
 ```
@@ -131,9 +139,9 @@ at 100% and control level in EasyEffects/hardware.
 ./make-dmg.sh   # -> dist/EasyEffectsMac.dmg (~15 MB)
 ```
 
-Assembles the staged EasyEffects tree, the PipeWireMac runtime
-(`pw-mac` + `build/prefix`), the LSP bundle, and the launcher scripts
-into a DMG. This is a prototype image for machines with the same
+Assembles `EasyEffects.app` (via `make-app.sh`, containing the staged
+EasyEffects tree, the PipeWireMac runtime, the LSP bundle, and the
+launcher scripts) plus a README into a DMG. This is a prototype image for machines with the same
 dependency layout (`~/ee-conda`, Homebrew libs) — binaries carry absolute
 rpaths to those locations and are ad-hoc signed only. A self-contained,
 notarized `.app` with bundled dylibs is future work. The DMG is
@@ -147,6 +155,7 @@ gh release create v0.1.0 dist/EasyEffectsMac.dmg --title "EasyEffects macOS prot
 
 ```
 build.sh     # pinned clone + patches + conda/brew deps + meson build
+make-app.sh  # assemble dist/EasyEffects.app (double-click chain launcher)
 make-dmg.sh  # assemble dist/EasyEffectsMac.dmg (prototype, ad-hoc signed)
 icon/        # app icon: source.png (1024) + EasyEffects.icns (DMG volume icon)
 lsp-build.sh # build LSP LV2 plugins from source (needed for EQ/dynamics)

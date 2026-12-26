@@ -11,14 +11,16 @@ ee_src="$(cd "$ee_src" 2>/dev/null && pwd -P || echo "$ee_src")"
 stage="${EE_STAGE:-$ee_src/destdir$ee_src/install-ee}"
 pw_mac="${PW_MAC:-$project/../PipeWireMac/pw-mac}"
 conda="${CONDA_ENV:-$HOME/ee-conda}"
-audio_dev="$HOME/.local/bin/audio-dev"
+audio_dev="${AUDIO_DEV_BIN:-$HOME/.local/bin/audio-dev}"
 xdg="${EE_EQ_XDG:-$HOME/.config/easyeffects-mac}"
 bh_uid="${BH_UID:-BlackHole2ch_UID}"
 hw_name="${HW_NAME:-Built-in Output}"
 
 # --- audio-dev helper (list/get/set default output by UID) ---
-mkdir -p "$HOME/.local/bin"
-if [[ ! -x "$audio_dev" || "$project/audio-dev.swift" -nt "$audio_dev" ]]; then
+if [[ ! -x "$audio_dev" ]]; then
+  mkdir -p "$(dirname "$audio_dev")"
+  swiftc -O -o "$audio_dev" "$project/audio-dev.swift"
+elif [[ -z "${AUDIO_DEV_BIN:-}" && "$project/audio-dev.swift" -nt "$audio_dev" ]]; then
   swiftc -O -o "$audio_dev" "$project/audio-dev.swift"
 fi
 [[ -x "$pw_mac" ]] || { echo "pw-mac not found at $pw_mac (set PW_MAC)" >&2; exit 1; }
@@ -86,7 +88,11 @@ pw_pid=$!
 wait_node bh.capture
 wait_node hw.playback
 
-"$stage/bin/easyeffects" --hide-window &
+if [[ "${EE_GUI:-0}" == "1" ]]; then
+  "$stage/bin/easyeffects" &
+else
+  "$stage/bin/easyeffects" --hide-window &
+fi
 ee_pid=$!
 wait_node easyeffects_sink
 
@@ -99,4 +105,9 @@ echo "Adjust EQ live, e.g.:"
 echo "  GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME=$xdg $conda/bin/gsettings set \"com.github.wwmm.easyeffects.equalizer.channel:/com/github/wwmm/easyeffects/streamoutputs/equalizer/0/leftchannel/\" band1-gain 6.0"
 echo "Ctrl-C to stop (restores default output)."
 
-wait "$ee_pid" "$pw_pid" 2>/dev/null || true
+# Poll instead of `wait $ee $pw`: `wait` with multiple PIDs only returns
+# when *all* have exited, so quitting the EE GUI would hang forever here
+# (pw-mac keeps running). Exit trap performs the teardown.
+while kill -0 "$ee_pid" 2>/dev/null && kill -0 "$pw_pid" 2>/dev/null; do
+  sleep 0.5
+done
