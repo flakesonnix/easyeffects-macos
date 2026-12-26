@@ -148,6 +148,7 @@ gh release create v0.1.0 dist/EasyEffectsMac.dmg --title "EasyEffects macOS prot
 ```
 build.sh     # pinned clone + patches + conda/brew deps + meson build
 make-dmg.sh  # assemble dist/EasyEffectsMac.dmg (prototype, ad-hoc signed)
+icon/        # app icon: source.png (1024) + EasyEffects.icns (DMG volume icon)
 lsp-build.sh # build LSP LV2 plugins from source (needed for EQ/dynamics)
 eq-system.sh # one-command system-wide EQ chain (BlackHole -> EE -> hardware)
 audio-dev.swift # list/get/set macOS default output device by UID

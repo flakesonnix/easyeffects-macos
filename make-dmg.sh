@@ -30,6 +30,10 @@ cp -a "$pw_prefix_src" "$root/pipewiremac/build/prefix"
 cp -a "$pipewiremac_dir/pw-mac" "$root/pipewiremac/pw-mac"
 [[ -e "$lsp_bundle" ]] && cp -a "$lsp_bundle" "$root/lsp/" || echo "warning: LSP bundle not found at $lsp_bundle (EQ plugin missing in DMG)" >&2
 cp -a "$project/eq-system.sh" "$project/audio-dev.swift" "$root/"
+if [[ -e "$project/icon/EasyEffects.icns" ]]; then
+  cp -a "$project/icon/EasyEffects.icns" "$root/.VolumeIcon.icns"
+  cp -a "$project/icon/EasyEffects.icns" "$root/EasyEffects.icns"
+fi
 
 cat > "$root/README.txt" <<'EOF'
 EasyEffects for macOS — prototype DMG
@@ -64,6 +68,7 @@ System Settings > Privacy & Security, or run:
 EOF
 
 mkdir -p "$(dirname "$out")"
+# APFS DMGs pick up the volume icon from .VolumeIcon.icns in the root.
 hdiutil create -volname "EasyEffectsMac" -srcfolder "$root" -ov -format UDZO "$out"
 echo "Created: $out"
 ls -lh "$out"
