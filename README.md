@@ -21,15 +21,19 @@ WirePlumber 0.5.12 ported to Darwin with a CoreAudio bridge).
   `easyeffects_sink` are processed and played back through the CoreAudio
   bridge (`pw-play → easyeffects_sink → ee_soe_spectrum →
   ee_soe_output_level → coreaudio.output`, verified Dec 2026).
-- ✅ PipeWireMac supports explicit device binding
-  (`--input-device`/`--output-device`), which is the missing piece for
-  system-wide EQ: macOS apps → BlackHole (default output) → bridge input →
-  EasyEffects chain → real hardware output. Wiring that last mile as a
-  one-command setup is WIP.
-- ⚠️ LSP/Calf LV2 plugins are not present on macOS by default, so most
-  effect slots degrade to “plugin not available” until macOS LV2 builds
-  (e.g. LSP from source) are installed. RNNoise is disabled in this build
-  (`-Denable-rnnoise=false`).
+- ✅ System-wide EQ verified end-to-end (Dec 2026): macOS apps → BlackHole
+  (default output) → PipeWireMac bridge (`bh.capture`, explicit device
+  binding) → EasyEffects `ee_soe_equalizer` (LSP para-EQ) → `hw.playback`.
+  Measurement: a 440 Hz test tone lost exactly 24.0 dB (amp 2256 → 142)
+  with a one-band −24 dB EQ at 440 Hz in the chain. `./eq-system.sh`
+  runs the whole chain and restores the previous default output on exit.
+- ✅ LSP plugins built from source for macOS (LV2 only, in
+  `~/Library/Audio/Plug-Ins/LV2/lsp-plugins.lv2`) — EasyEffects finds
+  199 LSP plugins via lilv, including `para_equalizer_x32_lr`.
+- ⚠️ Calf LV2 plugins are Linux-only/dead and are not available; RNNoise
+  is disabled in this build (`-Denable-rnnoise=false`). LSP plugins are
+  built from source via `./lsp-build.sh` (LV2 only, installed to
+  `~/Library/Audio/Plug-Ins/LV2`).
 
 ## macOS patches (`port/`)
 
@@ -59,6 +63,12 @@ with `-Denable-rnnoise=false -Denable-libcpp-workarounds=true` against
 the PipeWireMac prefix (copied to a space-free path, since spaces in
 `~/Documents/Default Project` break pkg-config `-L` splitting).
 
+For the EQ/dynamics plugins themselves (LSP LV2), afterwards run:
+
+```
+./lsp-build.sh
+```
+
 ## Run
 
 ```
@@ -81,10 +91,47 @@ pointing the PipeWire default sink at `easyeffects_sink`:
 ../PipeWireMac/pw-mac pw-play song.wav
 ```
 
+## Daily use: EQ all macOS sound
+
+Prerequisite: `brew install --cask blackhole-2ch`, then reboot or
+`sudo killall coreaudiod` so the device appears.
+
+```
+./eq-system.sh
+```
+
+This sets BlackHole as the macOS default output, starts PipeWireMac with
+explicit device binding (`bh.capture` ← BlackHole, `hw.playback` → your
+hardware output), starts EasyEffects in service mode, points the PipeWire
+default sink at `easyeffects_sink`, and links `bh.capture` into it.
+Ctrl-C stops everything and restores your previous default output.
+
+EQ settings persist in `~/.config/easyeffects-mac` (GSettings keyfile
+backend). On first run a flat 3-band EQ (125/500/2000 Hz, gain 0) is
+seeded. Adjust live while the chain runs, e.g. a +6 dB shelf at 500 Hz
+on the left channel:
+
+```
+GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME=~/.config/easyeffects-mac \
+~/ee-conda/bin/gsettings set \
+  "com.github.wwmm.easyeffects.equalizer.channel:/com/github/wwmm/easyeffects/streamoutputs/equalizer/0/leftchannel/" \
+  band1-gain 6.0
+```
+
+(apply the same to `rightchannel/`; band frequencies/gains are
+`band<N>-frequency` / `band<N>-gain` with `num-bands` on the
+`.../equalizer/0/` path). Note: forcing 48 kHz disables some Bluetooth
+HQ codecs, and everything (alerts, calls, browsers) goes through the
+chain — volume keys affect the BlackHole loopback, so keep system volume
+at 100% and control level in EasyEffects/hardware.
+
 ## Layout
 
 ```
 build.sh     # pinned clone + patches + conda/brew deps + meson build
+lsp-build.sh # build LSP LV2 plugins from source (needed for EQ/dynamics)
+eq-system.sh # one-command system-wide EQ chain (BlackHole -> EE -> hardware)
+audio-dev.swift # list/get/set macOS default output device by UID
 port/        # macOS patches against wwmm/easyeffects gtk4-legacy
 src-easyeffects/  # generated upstream clone (gitignored)
 ```
