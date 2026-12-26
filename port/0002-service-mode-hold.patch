@@ -1,0 +1,15 @@
+diff --git a/src/application.cpp b/src/application.cpp
+index 73eee2c..36c9567 100644
+--- a/src/application.cpp
++++ b/src/application.cpp
+@@ -393,6 +393,10 @@ void application_class_init(ApplicationClass* klass) {
+     }
+ 
+     if (g_variant_dict_contains(options, "hide-window") != 0) {
++      // macOS prototype: no D-Bus activation sets G_APPLICATION_IS_SERVICE,
++      // so hold explicitly or the app exits as soon as no window is shown.
++      g_application_hold(gapp);
++
+       hide_all_windows(gapp);
+ 
+       util::info("Hiding the window...");

@@ -1,0 +1,13 @@
+diff --git a/src/autogain.cpp b/src/autogain.cpp
+index 4402d16..688bff2 100644
+--- a/src/autogain.cpp
++++ b/src/autogain.cpp
+@@ -187,7 +187,7 @@ void AutoGain::set_maximum_history(const int& seconds) {
+ 
+   // The value given to ebur128_set_max_history must be in milliseconds
+ 
+-  ebur128_set_max_history(ebur_state, static_cast<ulong>(seconds) * 1000UL);
++  ebur128_set_max_history(ebur_state, static_cast<unsigned long>(seconds) * 1000UL);
+ }
+ 
+ void AutoGain::setup() {
