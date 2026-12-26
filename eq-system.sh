@@ -7,7 +7,8 @@ set -euo pipefail
 
 project="$(cd "$(dirname "$0")" && pwd)"
 ee_src="${EE_SRC:-$project/../easyeffects-src}"
-stage="$ee_src/destdir$ee_src/install-ee"
+ee_src="$(cd "$ee_src" 2>/dev/null && pwd -P || echo "$ee_src")"
+stage="${EE_STAGE:-$ee_src/destdir$ee_src/install-ee}"
 pw_mac="${PW_MAC:-$project/../PipeWireMac/pw-mac}"
 conda="${CONDA_ENV:-$HOME/ee-conda}"
 audio_dev="$HOME/.local/bin/audio-dev"
@@ -51,6 +52,8 @@ fi
 
 pw_pid="" ee_pid=""
 cleanup() {
+  [[ -n "${cleaned:-}" ]] && return
+  cleaned=1
   [[ -n "$ee_pid" ]] && kill "$ee_pid" 2>/dev/null || true
   [[ -n "$pw_pid" ]] && kill -INT "$pw_pid" 2>/dev/null || true
   sleep 1

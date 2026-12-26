@@ -125,10 +125,29 @@ HQ codecs, and everything (alerts, calls, browsers) goes through the
 chain — volume keys affect the BlackHole loopback, so keep system volume
 at 100% and control level in EasyEffects/hardware.
 
+## DMG (prototype)
+
+```
+./make-dmg.sh   # -> dist/EasyEffectsMac.dmg (~15 MB)
+```
+
+Assembles the staged EasyEffects tree, the PipeWireMac runtime
+(`pw-mac` + `build/prefix`), the LSP bundle, and the launcher scripts
+into a DMG. This is a prototype image for machines with the same
+dependency layout (`~/ee-conda`, Homebrew libs) — binaries carry absolute
+rpaths to those locations and are ad-hoc signed only. A self-contained,
+notarized `.app` with bundled dylibs is future work. The DMG is
+gitignored; attach it to a GitHub Release to ship it:
+
+```
+gh release create v0.1.0 dist/EasyEffectsMac.dmg --title "EasyEffects macOS prototype" --notes "..."
+```
+
 ## Layout
 
 ```
 build.sh     # pinned clone + patches + conda/brew deps + meson build
+make-dmg.sh  # assemble dist/EasyEffectsMac.dmg (prototype, ad-hoc signed)
 lsp-build.sh # build LSP LV2 plugins from source (needed for EQ/dynamics)
 eq-system.sh # one-command system-wide EQ chain (BlackHole -> EE -> hardware)
 audio-dev.swift # list/get/set macOS default output device by UID
